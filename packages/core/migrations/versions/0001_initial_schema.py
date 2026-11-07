@@ -291,7 +291,7 @@ def upgrade() -> None:
     op.create_index("ix_jobs_run_after", "jobs", ["run_after"])
     op.create_index("ix_jobs_run_id", "jobs", ["run_id"])
 
-    # 16. Append-only trigger function and triggers
+    # 16. Append-only trigger function and triggers (separated for asyncpg)
     op.execute("""
         CREATE OR REPLACE FUNCTION enforce_append_only()
         RETURNS TRIGGER AS $$
@@ -301,15 +301,21 @@ def upgrade() -> None:
                 TG_TABLE_NAME;
         END;
         $$ LANGUAGE plpgsql;
+    """)
 
+    op.execute("""
         CREATE TRIGGER trg_run_events_append_only
         BEFORE UPDATE OR DELETE ON run_events
         FOR EACH ROW EXECUTE FUNCTION enforce_append_only();
+    """)
 
+    op.execute("""
         CREATE TRIGGER trg_ledger_append_only
         BEFORE UPDATE OR DELETE ON ledger
         FOR EACH ROW EXECUTE FUNCTION enforce_append_only();
+    """)
 
+    op.execute("""
         CREATE TRIGGER trg_receipts_append_only
         BEFORE UPDATE OR DELETE ON receipts
         FOR EACH ROW EXECUTE FUNCTION enforce_append_only();
@@ -416,13 +422,11 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    # 1. Drop append-only triggers and function
-    op.execute("""
-        DROP TRIGGER IF EXISTS trg_receipts_append_only ON receipts;
-        DROP TRIGGER IF EXISTS trg_ledger_append_only ON ledger;
-        DROP TRIGGER IF EXISTS trg_run_events_append_only ON run_events;
-        DROP FUNCTION IF EXISTS enforce_append_only();
-    """)
+    # 1. Drop append-only triggers and function (separated for asyncpg)
+    op.execute("DROP TRIGGER IF EXISTS trg_receipts_append_only ON receipts;")
+    op.execute("DROP TRIGGER IF EXISTS trg_ledger_append_only ON ledger;")
+    op.execute("DROP TRIGGER IF EXISTS trg_run_events_append_only ON run_events;")
+    op.execute("DROP FUNCTION IF EXISTS enforce_append_only();")
 
     # 2. Drop tables in reverse dependency order
     op.drop_table("jobs")
