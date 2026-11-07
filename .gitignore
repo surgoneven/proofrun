@@ -1,0 +1,50 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environments
+.venv/
+venv/
+ENV/
+env/
+
+# Node.js
+node_modules/
+.next/
+out/
+build/
+dist/
+
+# Secrets and keys (CRITICAL - DO NOT COMMIT)
+.env
+.env.local
+.env.*.local
+*.pem
+*.key
+keys/
+secrets/
+
+# IDE & OS files
+.idea/
+.vscode/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+# Test & coverage artifacts
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+coverage/
+.coverage
+htmlcov/
+test-results/
+playwright-report/
+
+# Logs & temporary files
+*.log
+tmp/
+scratch/
+graphify-out/
