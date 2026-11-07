@@ -1,0 +1,18 @@
+# ProofRun repository line endings configuration
+# Force LF on scripts, configs, and environment files to prevent bash syntax errors on Linux hosts
+
+* text=auto eol=lf
+
+*.sh text eol=lf
+*.env* text eol=lf
+Caddyfile text eol=lf
+Makefile text eol=lf
+Dockerfile text eol=lf
+*.py text eol=lf
+*.json text eol=lf
+*.toml text eol=lf
+*.ts text eol=lf
+*.tsx text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.md text eol=lf
