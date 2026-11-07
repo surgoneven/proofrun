@@ -1,0 +1,93 @@
+# ==============================================================================
+# ProofRun Control Plane - Docker Compose Stack
+# Host: 64.177.12.214 (proofrun-control)
+# Trusted Services: Caddy (Reverse Proxy + TLS), Postgres 16, API, Worker, Web
+# Untrusted code NEVER runs on this host.
+# ==============================================================================
+
+services:
+  caddy:
+    image: caddy:2.8.4-alpine
+    container_name: proofrun-caddy
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks:
+      - proofrun_net
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: proofrun-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-proofrun}
+      POSTGRES_USER: ${POSTGRES_USER:-proofrun}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-proofrun_dev_pass}
+    ports:
+      # Bound strictly to localhost loopback; never exposed on public 0.0.0.0
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - proofrun_net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER:-proofrun} -d $${POSTGRES_DB:-proofrun}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # Future application services (built and enabled in P02, P09, P10)
+  # api:
+  #   build:
+  #     context: ..
+  #     dockerfile: apps/api/Dockerfile
+  #   container_name: proofrun-api
+  #   restart: unless-stopped
+  #   env_file:
+  #     - /etc/proofrun/proofrun.env
+  #   networks:
+  #     - proofrun_net
+  #   depends_on:
+  #     postgres:
+  #       condition: service_healthy
+
+  # worker:
+  #   build:
+  #     context: ..
+  #     dockerfile: apps/worker/Dockerfile
+  #   container_name: proofrun-worker
+  #   restart: unless-stopped
+  #   env_file:
+  #     - /etc/proofrun/proofrun.env
+  #   networks:
+  #     - proofrun_net
+  #   depends_on:
+  #     postgres:
+  #       condition: service_healthy
+
+  # web:
+  #   build:
+  #     context: ..
+  #     dockerfile: apps/web/Dockerfile
+  #   container_name: proofrun-web
+  #   restart: unless-stopped
+  #   networks:
+  #     - proofrun_net
+
+networks:
+  proofrun_net:
+    driver: bridge
+
+volumes:
+  caddy_data:
+  caddy_config:
+  postgres_data:

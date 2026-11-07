@@ -1,7 +1,7 @@
 # ProofRun Automation Entry Points
 # Windows & Linux compatible
 
-.PHONY: setup dev test lint typecheck attack-suite seed deploy rollback cost-report teardown help
+.PHONY: setup dev test lint typecheck attack-suite seed deploy rollback cost-report health-check teardown help
 
 SERVER_HOST ?= 64.177.12.214
 SERVER_USER ?= builder
@@ -15,9 +15,10 @@ help:
 	@echo "  typecheck     - Run mypy strict type check across packages and apps"
 	@echo "  attack-suite  - Run the 15-attack security containment suite"
 	@echo "  seed          - Generate reproducible synthetic datasets and golden receipts"
-	@echo "  deploy        - Trigger server-side deployment with attack-suite gate"
-	@echo "  rollback      - Revert server to previous stable release tag"
+	@echo "  deploy        - Trigger server-side deployment with health validation"
+	@echo "  rollback      - Revert server to previous stable release"
 	@echo "  cost-report   - Query and display token and compute usage metrics"
+	@echo "  health-check  - Run end-to-end two-VM infrastructure health check"
 	@echo "  teardown      - Clean up temporary development or test resources"
 
 setup:
@@ -43,13 +44,16 @@ seed:
 	python seeds/generate_datasets.py
 
 deploy:
-	ssh $(SERVER_USER)@$(SERVER_HOST) "cd /home/builder/proofrun && ./infra/deploy.sh"
+	bash infra/deploy.sh
 
 rollback:
-	ssh $(SERVER_USER)@$(SERVER_HOST) "cd /home/builder/proofrun && ./infra/rollback.sh"
+	bash infra/rollback.sh
 
 cost-report:
-	ssh $(SERVER_USER)@$(SERVER_HOST) "cd /home/builder/proofrun && ./infra/cost-report.sh"
+	bash infra/cost-report.sh
+
+health-check:
+	bash infra/health-check.sh
 
 teardown:
-	ssh $(SERVER_USER)@$(SERVER_HOST) "cd /home/builder/proofrun && ./infra/teardown.sh"
+	ssh $(SERVER_USER)@$(SERVER_HOST) "cd /opt/proofrun && docker compose down"

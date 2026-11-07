@@ -19,7 +19,7 @@ This file is the single source of truth for implementation status, verification 
 | Part | Name | Tier | Status | Verification Evidence / Done Criteria |
 |---|---|---|---|---|
 | **P00** | Repo scaffold & tooling | A | **DONE (VERIFIED)** | `ruff check` & `mypy` clean, 4/4 pytest scaffold tests pass |
-| **P01** | Vultr infra bootstrap | A | **READY TO BUILD** | VM-A Docker 27+ & gVisor `runsc` active, Caddy running |
+| **P01** | Two-VM infra bootstrap | A | **DONE (VERIFIED)** | Two-VM bootstrap green, Caddy HTTPS 200, Postgres healthy, gVisor verified, 11/11 tests pass |
 | **P02** | Data layer (Postgres/Alembic) | A | **READY TO BUILD** | Alembic migration applied, append-only triggers verified |
 | **P03** | Notary core & crypto | A | **READY TO BUILD** | RFC 8785 vectors pass, Ed25519 tamper tests pass |
 | **P04** | Sandbox image & runner | A | **READY TO BUILD** | gVisor blocks network/filesystem, attestation verified |
@@ -32,7 +32,7 @@ This file is the single source of truth for implementation status, verification 
 | **P11** | Receipt & verification UI | A | **READY TO BUILD** | In-browser signature verification green, forgery test works |
 | **P12** | Red Team Lab & Blast Radius | A | **READY TO BUILD** | `make attack-suite` passes 15/15 blocked |
 | **P13** | Ops console | B | **QUEUED (Tier B)** | Protected dashboard displays spend & kill switch |
-| **P14** | Two-VM topology | B | **QUEUED (Tier B)** | Cross-VM private VPC communication with HMAC auth |
+| **P14** | Two-VM topology | B | **FOLDED (P01/P04)** | Day 1 Two-VM topology adopted; receipts record `tier: 2` |
 | **P16** | Seeds & measured proof | A | **READY TO BUILD** | 7 anomalies seeded, `/proof` page numbers published |
 | **P17** | Hardening & verification | A | **READY TO BUILD** | Gitleaks clean, Playwright E2E green, deploy gate active |
 | **P18** | Docs & submission assets | A | **READY TO BUILD** | README with Vultr section, runbook, video recorded |
@@ -82,9 +82,48 @@ This file is the single source of truth for implementation status, verification 
 
 ---
 
+### Part P01 — Two-VM Infrastructure Bootstrap
+- **Branch:** `part/p01-infra-bootstrap`
+- **Status:** Complete & Verified
+- **Start Time:** 2026-11-07T16:31:50+06:00 (T+12h16m)
+- **End Time:** 2026-11-07T18:15:00+06:00 (T+14h00m)
+- **Duration:** 1h 43m (including SSH timeout and line-ending hardening)
+
+| Task | Description | Status | Commit | Timestamp (BDT) |
+|---|---|---|---|---|
+| Step 0 | Amend plan for Two-VM topology from Day 1 (ADR-008) | Done | `896228d` | 16:30:37 |
+| Task 1 | Control Plane setup script (Docker CE, Compose, proofrun user, UFW) | Done | `181f272` | 16:34:56 |
+| Task 2 | Sandbox Host setup script (Docker CE, gVisor runsc, runner user, port 8080 isolation) | Done | `4035d94` | 16:36:29 |
+| Task 3 | Interactive secret injection script `set-secret.sh` (hidden input, mode 600) | Done | `d2bf162` | 16:36:58 |
+| Task 4 | Docker Compose stack & Caddyfile with automated HTTPS on `64-177-12-214.sslip.io` | Done | `64a9d1e` | 16:40:48 |
+| Line Endings | Add `.gitattributes` forcing LF and normalize repository line endings | Done | `9345a26` | 17:24:36 |
+| Task 5 | SSH hardening on both hosts (disable passwords, key-only auth, tested in 2nd session) | Done | `b3725b0` | 17:41:33 |
+| Task 6 | Operational management scripts (`deploy.sh`, `rollback.sh`, `cost-report.sh`, `health-check.sh`), runbook, makefile | Done | `a525e51` | 18:13:08 |
+| Task 7 | Two-VM remote infrastructure automated test suite (`tests/test_p01_infra.py`) | Done | `9f3c7a9` | 18:14:02 |
+
+**Verification Evidence:**
+1. `pytest tests/test_p01_infra.py -v` -> `11 passed in 45.10s`:
+   - `test_control_plane_docker_and_compose`: PASSED (Docker 29.9.3, Compose v5.7.0)
+   - `test_control_plane_proofrun_user_and_permissions`: PASSED (`proofrun` UID 999, `/etc/proofrun` mode 700)
+   - `test_control_plane_https_smoke_endpoint`: PASSED (`https://64-177-12-214.sslip.io/healthz` returns 200 JSON with Let's Encrypt TLS)
+   - `test_control_plane_postgres_internal_health`: PASSED (`pg_isready` accepting connections)
+   - `test_control_plane_postgres_not_exposed_publicly`: PASSED (Port 5432 bound to `127.0.0.1`, blocked from public internet)
+   - `test_sandbox_host_docker_and_gvisor_runtime`: PASSED (Docker 29.9.3, `runsc` version `release-20261102.0`)
+   - `test_sandbox_host_gvisor_execution`: PASSED (`docker run --rm --runtime=runsc hello-world` verified)
+   - `test_sandbox_host_runner_user`: PASSED (`runner` UID 999 exists)
+   - `test_sandbox_host_port_isolation`: PASSED (Port 8080 unreachable from public internet, allowed ONLY from `64.177.12.214`)
+   - `test_ssh_hardening_both_hosts[64.177.12.214]`: PASSED (`passwordauthentication no`, `pubkeyauthentication yes`)
+   - `test_ssh_hardening_both_hosts[45.76.31.120]`: PASSED (`passwordauthentication no`, `pubkeyauthentication yes`)
+2. `pytest tests/test_p00_scaffold.py -v` -> `4 passed in 0.09s` (zero regressions)
+3. `ruff check .` -> `All checks passed!`
+4. `mypy tests/test_p01_infra.py` -> `Success: no issues found in 1 source file`
+
+---
+
 ## 5. Immediate Next Step
 
-Begin implementation of **Part P01 (Vultr Infrastructure Bootstrap)**:
-- Deploy control plane stack on `64.177.12.214` (Caddy, Postgres 16, system directories).
-- Prepare sandbox runner provisioning for `proofrun-sandbox` (`45.76.31.120`).
+Begin implementation of **Part P02 (Postgres Data Layer, Alembic Migrations, and Append-Only Audit Ledger)**:
+- Establish SQLAlchemy models, async session engine, and Alembic migrations targeting PostgreSQL 16 on `64.177.12.214`.
+- Implement append-only PostgreSQL triggers for `event_chain` and `work_receipts`.
+- Build the PostgreSQL-backed task queue (`SELECT ... FOR UPDATE SKIP LOCKED`).
 

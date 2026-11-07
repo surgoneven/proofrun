@@ -1,0 +1,32 @@
+# 64-177-12-214.sslip.io - Caddy configuration for ProofRun Control Plane
+64-177-12-214.sslip.io {
+    # Automatic TLS via Let's Encrypt / ZeroSSL managed by Caddy
+
+    # Security headers
+    header {
+        Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+        X-Content-Type-Options "nosniff"
+        X-Frame-Options "DENY"
+        Referrer-Policy "strict-origin-when-cross-origin"
+    }
+
+    # Infra health check / smoke test endpoint
+    handle /healthz {
+        header Content-Type "application/json"
+        respond `{"status":"healthy","service":"proofrun-control","tier":2,"node":"64.177.12.214"}` 200
+    }
+
+    # Future route handlers for P02-P10:
+    # handle /api/* {
+    #     reverse_proxy api:8000
+    # }
+    # handle {
+    #     reverse_proxy web:3000
+    # }
+
+    # Default fallback for initial bootstrap
+    handle {
+        header Content-Type "application/json"
+        respond `{"message":"ProofRun Control Plane Initialized","hostname":"64-177-12-214.sslip.io","tier":2,"status":"ok"}` 200
+    }
+}
