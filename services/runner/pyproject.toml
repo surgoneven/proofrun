@@ -1,0 +1,17 @@
+[project]
+name = "proofrun-runner"
+version = "0.1.0"
+description = "ProofRun sandbox execution runner daemon"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi==0.115.4",
+    "uvicorn[standard]==0.32.0",
+    "pydantic==2.9.2",
+    "cryptography==43.0.3",
+    "docker==7.1.0",
+    "structlog==24.4.0",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"

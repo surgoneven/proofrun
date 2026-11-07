@@ -1,0 +1,15 @@
+[project]
+name = "proofrun-core"
+version = "0.1.0"
+description = "ProofRun core models, enums, state machine, and guards"
+requires-python = ">=3.11"
+dependencies = [
+    "pydantic==2.9.2",
+    "sqlalchemy==2.0.36",
+    "asyncpg==0.30.0",
+    "alembic==1.13.3",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"

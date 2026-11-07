@@ -1,0 +1,14 @@
+[project]
+name = "proofrun-claims"
+version = "0.1.0"
+description = "ProofRun claim checker, prose scanner, injection scanner, and pre-flight analyzer"
+requires-python = ">=3.11"
+dependencies = [
+    "pydantic==2.9.2",
+    "pandas==2.2.3",
+    "openpyxl==3.1.5",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"

@@ -1,0 +1,23 @@
+[project]
+name = "proofrun-monorepo"
+version = "0.1.0"
+description = "The Notary for AI Agents: contained execution on Vultr with signed receipts"
+requires-python = ">=3.11"
+dependencies = [
+    "ruff==0.7.1",
+    "mypy==1.13.0",
+    "pytest==8.3.3",
+    "pytest-asyncio==0.24.0",
+]
+
+[tool.uv.workspace]
+members = [
+    "apps/api",
+    "apps/worker",
+    "packages/core",
+    "packages/notary",
+    "packages/claims",
+    "packages/llm_gateway",
+    "packages/runner_client",
+    "services/runner",
+]
