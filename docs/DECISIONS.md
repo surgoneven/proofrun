@@ -131,3 +131,18 @@ This document tracks non-obvious engineering and architectural decisions made fo
 | Node / TS | `vitest` | `2.1.4` | 2024-10-24 | Yes |
 
 
+
+
+---
+
+## ADR-010: Database Role Least-Privilege and Engine-Level Append-Only Triggers
+
+- **Date:** 2026-11-07
+- **Context:** ProofRun requires the cryptographic system of record (run events, receipts, public ledger) to be physically immutable and append-only at the database engine level (FR-14, FR-16, FR-20). In addition, distinct database roles are required to partition application runtime operations from schema migrations and automated testing.
+- **Decision:**
+  1. **Three Dedicated Database Roles:**
+     - `proofrun_migrator`: Full DDL privileges on schema `public` for Alembic migrations.
+     - `proofrun_app`: Read/write access for operational tables, with `INSERT` and `SELECT` only on append-only tables (`run_events`, `ledger`, `receipts`).
+     - `proofrun_test`: Dedicated test user with `CREATEDB` authority for throwaway integration test databases (`proofrun_test`).
+  2. **Database Engine Triggers:** PL/pgSQL trigger function `enforce_append_only()` attached via `BEFORE UPDATE OR DELETE` triggers to `run_events`, `ledger`, and `receipts`. Any attempt to execute `UPDATE` or `DELETE` on these tables immediately raises an exception at the PostgreSQL engine level, guaranteeing immutability even if an application bug or compromised credential issues a mutation.
+  3. **Zero Secrets in Repository:** Passwords are generated using `openssl rand -hex 24` on the control plane and stored in `/etc/proofrun/db.env` (mode 600, owned by `proofrun:proofrun`), never printed or committed to git.
