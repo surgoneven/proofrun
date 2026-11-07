@@ -25,6 +25,16 @@ dist/
 keys/
 secrets/
 
+# AI Agent States, Prompts, & Workspace Memory (DO NOT COMMIT)
+.ai_state/
+.gemini/
+.cursor/
+.cline/
+.windsurf/
+.continue/
+.aider*
+.codestral/
+
 # IDE & OS files
 .idea/
 .vscode/
@@ -32,6 +42,11 @@ secrets/
 *.swo
 .DS_Store
 Thumbs.db
+
+# Local Databases & State Stores
+*.db
+*.sqlite
+*.sqlite3
 
 # Test & coverage artifacts
 .pytest_cache/
