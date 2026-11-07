@@ -71,3 +71,14 @@ This document tracks non-obvious engineering and architectural decisions made fo
 - **Decision:** Implement a dedicated API endpoint allowing any external agent (LangChain, AutoGen, CrewAI, or standalone Python script) to submit `{program, inputs, declared_outputs}` and receive a notarized Work Receipt.
 - **Why:** Solidifies Differentiator 4 and expands ProofRun from a single-app finance tool to a universal audit-trail platform.
 - **Consequences:** Receipts distinguish between `submission_mode: "native"` and `submission_mode: "work_package"`.
+
+---
+
+## ADR-008: Dedicated Sandbox Host (`proofrun-sandbox`) and Firewall-Restricted Topology
+
+- **Date:** 2026-11-07
+- **Context:** Operator decision on physical infrastructure topology and security separation.
+- **Decision:** Docker and gVisor are installed ONLY on a second Vultr server named proofrun-sandbox (Chicago, Ubuntu 24.04, builder user, public IP 45.76.31.120, reachable only from the control-plane server through a Vultr firewall group, plus HMAC-signed requests). The control-plane server (64.177.12.214) runs Caddy, Postgres, api, worker and web and never runs untrusted code. No VPC. Receipts record tier=2. P14 is folded into P01 and P04. P01 and P04 will be updated in the next prompt.
+- **Why:** Physical separation ensures the control plane holds all credentials (database, notary keys, Vultr API keys) and never executes untrusted code, while the sandbox host holds zero secrets and executes all user and agent-generated scripts inside gVisor containers.
+- **Consequences:** The runner daemon on 45.76.31.120 requires HMAC request authentication and Vultr firewall restriction allowing access solely from 64.177.12.214.
+
