@@ -172,15 +172,15 @@ Goal: Get Vultr Serverless Inference API key and available model IDs
 Where: Vultr Console → Products → Serverless Inference → Create subscription (if not already)
 Steps:
   1. Copy the API key shown after creating the subscription
-  2. Navigate to the model list and copy 2 model IDs for code generation
-     (look for llama-3.x or qwen-coder family models)
-  3. Copy 1 model ID for explanation (smaller model fine)
+  2. Navigate to the model list and note available models.
+     (P06 will run a bake-off among glm-5.3, glm-5.2, qwen3.8-27b, deepseek-v4.1-flash-1017, mimo-v2.6-pro and minimax-m3.1-flash).
+  3. Default recommended configuration:
   4. Add to .env on server:
      VULTR_INFERENCE_API_KEY=your_key_here
-     LLM_PLANNER_MODEL=the_coder_model_id
-     LLM_PLANNER_FALLBACK=second_coder_model_id
-     LLM_EXPLAINER_MODEL=the_explainer_model_id
-     LLM_EXPLAINER_FALLBACK=same_as_planner_fallback
+     LLM_PLANNER_MODEL=glm-5.3
+     LLM_PLANNER_FALLBACK=qwen3.8-27b
+     LLM_EXPLAINER_MODEL=deepseek-v4.1-flash-1017
+     LLM_EXPLAINER_FALLBACK=glm-5.3-flash
 Expected result: LLM gateway startup probe logs "All models healthy"
 If it looks different: Send me the error message from the probe
 =============================

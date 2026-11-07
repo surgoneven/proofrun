@@ -106,7 +106,7 @@ Strict dependency manifest. Anything not listed needs a `DECISIONS.md` entry bef
 - `APP_ENV`, `APP_BASE_URL`, `LOG_LEVEL`
 - `DATABASE_URL` (default: `postgresql+asyncpg://proofrun:CHANGE_ME_PASSWORD@localhost:5432/proofrun`)
 - `VULTR_INFERENCE_BASE_URL` (default `https://api.vultrinference.com/v1`), `VULTR_INFERENCE_API_KEY`
-- `LLM_PLANNER_MODEL`, `LLM_PLANNER_FALLBACK`, `LLM_EXPLAINER_MODEL`, `LLM_EXPLAINER_FALLBACK`
+- `LLM_PLANNER_MODEL` (default: `glm-5.3`), `LLM_PLANNER_FALLBACK` (default: `qwen3.8-27b`), `LLM_EXPLAINER_MODEL` (default: `deepseek-v4.1-flash-1017`), `LLM_EXPLAINER_FALLBACK` (default: `glm-5.3-flash`). Note: P06 will run a bake-off among `glm-5.3`, `glm-5.2`, `qwen3.8-27b`, `deepseek-v4.1-flash-1017`, `mimo-v2.6-pro`, and `minimax-m3.1-flash` and finalize by measured results.
 - `LLM_DAILY_USD_CEILING`, `LLM_RUN_TOKEN_CAP`
 - `NOTARY_KEY_PATH`, `NOTARY_KEY_ID`
 - `RUNNER_URL`, `RUNNER_HMAC_SECRET`, `RUNNER_EXECUTOR_PUBKEY` (or retrieval at startup with pinning)

@@ -672,15 +672,15 @@ FOR EACH ROW EXECUTE FUNCTION prevent_ledger_mutation();
 | Name | Type | Req | Default | Description | Service |
 |---|---|---|---|---|---|
 | `APP_ENV` | str | yes | — | `development` or `production` | api, worker |
-| `APP_BASE_URL` | url | yes | — | Public HTTPS base URL | api, worker |
+| `APP_BASE_URL` | url | yes | `https://64-177-12-214.sslip.io` | Public HTTPS base URL | api, worker |
 | `LOG_LEVEL` | str | no | `INFO` | `DEBUG`, `INFO`, `WARNING`, `ERROR` | api, worker, runner |
-| `DATABASE_URL` | url | yes | — | PostgreSQL DSN | api, worker |
+| `DATABASE_URL` | url | yes | `postgresql+asyncpg://proofrun:CHANGE_ME_PASSWORD@localhost:5432/proofrun` | PostgreSQL DSN | api, worker |
 | `VULTR_INFERENCE_BASE_URL` | url | no | `https://api.vultrinference.com/v1` | LLM API base URL | api, worker |
 | `VULTR_INFERENCE_API_KEY` | str | yes | — | Vultr Serverless Inference key | api, worker |
-| `LLM_PLANNER_MODEL` | str | yes | — | Primary planner/coder model id | worker |
-| `LLM_PLANNER_FALLBACK` | str | yes | — | Fallback planner/coder model id | worker |
-| `LLM_EXPLAINER_MODEL` | str | yes | — | Primary explainer model id | worker |
-| `LLM_EXPLAINER_FALLBACK` | str | yes | — | Fallback explainer model id | worker |
+| `LLM_PLANNER_MODEL` | str | yes | `glm-5.3` | Primary planner/coder model id (bake-off in P06) | worker |
+| `LLM_PLANNER_FALLBACK` | str | yes | `qwen3.8-27b` | Fallback planner/coder model id | worker |
+| `LLM_EXPLAINER_MODEL` | str | yes | `deepseek-v4.1-flash-1017` | Primary explainer model id | worker |
+| `LLM_EXPLAINER_FALLBACK` | str | yes | `glm-5.3-flash` | Fallback explainer model id | worker |
 | `LLM_DAILY_USD_CEILING` | str | no | `10.00` | Max LLM spend per UTC day in USD | worker |
 | `LLM_RUN_TOKEN_CAP` | int | no | `16000` | Max tokens per run across all calls | worker |
 | `NOTARY_KEY_PATH` | str | yes | — | Absolute path to Ed25519 private key PEM | worker |

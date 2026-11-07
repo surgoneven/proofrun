@@ -20,8 +20,8 @@ Steps:
   4. Once active, locate your API Key and click the Copy icon.
   5. Click on the "Models" tab in Serverless Inference.
   6. Look at the available models and choose:
-     - 2 models suitable for code generation (e.g., Llama 3.1 70B, Qwen 2.5 Coder, or Mixtral 8x22B).
-     - 1 model suitable for fast explanations (e.g., Llama 3.1 8B or Mistral 7B).
+     - 2 models suitable for code generation (e.g., glm-5.3 primary, qwen3.8-27b fallback, or glm-5.2 / mimo-v2.6-pro).
+     - 1 model suitable for fast explanations (e.g., deepseek-v4.1-flash-1017 or glm-5.3-flash). Note: P06 will run a bake-off among glm-5.3, glm-5.2, qwen3.8-27b, deepseek-v4.1-flash-1017, mimo-v2.6-pro and minimax-m3.1-flash.
      Write down their exact model ID strings as shown on the screen.
   7. Paste the API key and chosen model names to me in the chat.
 Expected result: You have 1 API key string and 3 model ID strings.
