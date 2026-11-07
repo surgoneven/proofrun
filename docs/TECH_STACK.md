@@ -104,7 +104,7 @@ Strict dependency manifest. Anything not listed needs a `DECISIONS.md` entry bef
 
 **Control plane (VM-A)**
 - `APP_ENV`, `APP_BASE_URL`, `LOG_LEVEL`
-- `DATABASE_URL`
+- `DATABASE_URL` (default: `postgresql+asyncpg://proofrun:CHANGE_ME_PASSWORD@localhost:5432/proofrun`)
 - `VULTR_INFERENCE_BASE_URL` (default `https://api.vultrinference.com/v1`), `VULTR_INFERENCE_API_KEY`
 - `LLM_PLANNER_MODEL`, `LLM_PLANNER_FALLBACK`, `LLM_EXPLAINER_MODEL`, `LLM_EXPLAINER_FALLBACK`
 - `LLM_DAILY_USD_CEILING`, `LLM_RUN_TOKEN_CAP`
