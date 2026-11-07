@@ -53,10 +53,10 @@ Every item here is required for the submission to be valid.
 | Part | Name | Tier-A Deliverable | FR coverage |
 |---|---|---|---|
 | P00 | Repo scaffold | Monorepo, Makefile, lint/type/test configs, .env.example | G5 |
-| P01 | Infra bootstrap | Docker+gVisor install scripts, Caddy, deploy/rollback, single-host sandbox | G4, G5 |
+| P01 | Infra bootstrap | Two-VM provisioning (Control plane Docker+Caddy+Postgres, Sandbox host Docker+gVisor), deploy/rollback, sslip.io TLS | G4, G5 |
 | P02 | Data layer | Postgres schema, migrations, repos, queue | FR-14,16,20 |
 | P03 | Notary core | Canonical JSON, hash chain, Ed25519 sign/verify, ledger | FR-14,15,16,17,19 |
-| P04 | Sandbox image+runner | Hardened image, runner daemon, policy clamp, attestation, janitor (single-host first) | FR-8,23,24,25,26 |
+| P04 | Sandbox image+runner | Hardened image, runner daemon on 45.76.31.120, policy clamp, HMAC auth, attestation, janitor | FR-8,23,24,25,26 |
 | P05 | Policy and guards | Presets, quotas, budget guards, kill switch | FR-23,30,33 |
 | P06 | LLM gateway | Vultr client, model router, prompt registry, structured output, metering | FR-5,6,7,9 |
 | P07 | Orchestrator | State machine, worker loop, all stages, crash recovery | FR-5–12 |
@@ -74,7 +74,6 @@ Every item here is required for the submission to be valid.
 | Part | Name | FRs |
 |---|---|---|
 | P13 | Ops console | FR-32 |
-| P14 | Two-VM topology | FR-29 partial, G4 depth |
 | Partial P16 | Public gallery, receipt compare | FR-34,35,36 |
 | Partial P11 | Audit Pack ZIP, printable receipt | FR-21,22 |
 
@@ -88,7 +87,7 @@ Every item here is required for the submission to be valid.
 | FR-41 | Second reviewer model | FR-41 |
 
 ### Cut decisions:
-- **P14 Two-VM topology** moved to Tier B: single-host mode is architecturally honest (Tier 1) and the receipt records `tier=1`. Moving to Tier 2 adds 4–6 h of networking, firewall, and runner deployment work. The differentiator (separate trust zone) is in the design and documentation even if the demo runs single-host; we document it honestly.
+- **P14 Two-VM topology** folded into P01 and P04: Two-VM mode (Tier 2) adopted from Day 1 per operator approval. Receipts record `tier: 2`. Control plane (64.177.12.214) and dedicated sandbox host (45.76.31.120) are provisioned immediately in P01, with runner daemon and HMAC authentication implemented in P04.
 - **P15 Tier 3 ephemeral VM** is Tier C: adds ~6 h and requires Vultr API key + snapshot. Only attempt if Tier A+B finishes by T+36.
 - **FR-35 (compare receipts), FR-37 (badge), FR-41 (second reviewer)** are Tier C: not on the critical path for any judging criterion.
 - **P13 Ops console** is Tier B: FR-32 is P0 in the PRD but a minimal health endpoint suffices for the demo; a polished console is P1 for judging impression.

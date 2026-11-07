@@ -24,13 +24,13 @@ This document tracks non-obvious engineering and architectural decisions made fo
 
 ---
 
-## ADR-003: Single-Host (Tier 1) Bootstrap with Two-VM (Tier 2) Upgrade Path
+## ADR-003: Two-VM (Tier 2) Topology from Day 1 (Supersedes Single-Host Bootstrap)
 
-- **Date:** 2026-11-07
-- **Context:** Submissions close in 48 hours. Establishing a 2-VM private VPC topology immediately introduces networking and provisioning points of failure before the core product can run.
-- **Decision:** Build and verify the entire system in Single-Host Mode on VM-A first (Tier 1), where the runner runs locally bound to `127.0.0.1`. Upgrade to Two-VM mode (Tier 2 / P14) once Tier A is green.
-- **Why:** Protects the critical path. The Work Receipt explicitly records `tier: 1` vs `tier: 2`, ensuring mathematical and architectural honesty at all times.
-- **Consequences:** P14 is placed in Tier B.
+- **Date:** 2026-11-07 (Amended)
+- **Context:** ProofRun requires strict separation of trust zones (Differentiator 3). The operator approved provisioning both the control plane (`64.177.12.214`) and dedicated sandbox host (`45.76.31.120`) from Day 1.
+- **Decision:** Build and operate directly in Two-VM mode (Tier 2) from Day 1. The control plane runs trusted services; the sandbox host executes untrusted code under gVisor. All work receipts record `tier: 2`.
+- **Why:** Delivers real physical trust zone separation immediately. Prevents any architectural debt of running untrusted code on the control plane. P14 is folded directly into P01 (infra provisioning & firewalls) and P04 (remote runner & HMAC authentication).
+- **Consequences:** P14 is folded into P01 and P04. Work receipts record `tier: 2`.
 
 ---
 
@@ -76,11 +76,16 @@ This document tracks non-obvious engineering and architectural decisions made fo
 
 ## ADR-008: Dedicated Sandbox Host (`proofrun-sandbox`) and Firewall-Restricted Topology
 
-- **Date:** 2026-11-07
-- **Context:** Operator decision on physical infrastructure topology and security separation.
-- **Decision:** Docker and gVisor are installed ONLY on a second Vultr server named proofrun-sandbox (Chicago, Ubuntu 24.04, builder user, public IP 45.76.31.120, reachable only from the control-plane server through a Vultr firewall group, plus HMAC-signed requests). The control-plane server (64.177.12.214) runs Caddy, Postgres, api, worker and web and never runs untrusted code. No VPC. Receipts record tier=2. P14 is folded into P01 and P04. P01 and P04 will be updated in the next prompt.
-- **Why:** Physical separation ensures the control plane holds all credentials (database, notary keys, Vultr API keys) and never executes untrusted code, while the sandbox host holds zero secrets and executes all user and agent-generated scripts inside gVisor containers.
-- **Consequences:** The runner daemon on 45.76.31.120 requires HMAC request authentication and Vultr firewall restriction allowing access solely from 64.177.12.214.
+- **Date:** 2026-11-07 (Amended)
+- **Context:** Operator decision on physical infrastructure topology, trust zone separation, and runtime environments.
+- **Decision:** Docker Engine is deployed on BOTH servers with strict role separation:
+  1. **Control plane (`64.177.12.214`):** Runs Docker Engine + Docker Compose ONLY for trusted services (`caddy`, `web`, `api`, `worker`, `postgres`). It never runs sandbox containers, untrusted code, or gVisor. All control-plane secrets (database credentials, notary private key, Vultr Inference API key) reside here under the unprivileged `proofrun` user.
+  2. **Sandbox host (`proofrun-sandbox` at `45.76.31.120`):** Runs Docker Engine + gVisor (`runsc`) + runner daemon, and nothing else. It holds no LLM key, no notary key, and has no database access.
+  3. **Network & Firewall:** No VPC. The runner listens on public port 8080 allowed ONLY from `64.177.12.214/32` via Vultr firewall and local `ufw`, authenticated with HMAC-SHA256 (timestamp + nonce).
+  4. **Public HTTPS:** `https://64-177-12-214.sslip.io` with Caddy automatic TLS on ports 80/443.
+  5. **Tiering & Plan Fold:** Work receipts record `tier: 2` from Day 1. P14 is folded directly into P01 (infra provisioning & firewalls) and P04 (remote runner & HMAC authentication).
+- **Why:** Physical separation ensures the control plane holds credentials and never executes untrusted code, while the sandbox host holds zero secrets and executes all user and agent-generated code inside gVisor containers.
+- **Consequences:** P14 is folded into P01 and P04. The runner daemon on 45.76.31.120 requires HMAC request authentication and Vultr firewall restriction allowing access solely from 64.177.12.214.
 
 ---
 
