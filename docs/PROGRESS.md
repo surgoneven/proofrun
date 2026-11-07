@@ -120,10 +120,55 @@ This file is the single source of truth for implementation status, verification 
 
 ---
 
-## 5. Immediate Next Step
+## 5. Part P02 — Data Layer (PostgreSQL & Alembic)
 
-Begin implementation of **Part P02 (Postgres Data Layer, Alembic Migrations, and Append-Only Audit Ledger)**:
-- Establish SQLAlchemy models, async session engine, and Alembic migrations targeting PostgreSQL 16 on `64.177.12.214`.
-- Implement append-only PostgreSQL triggers for `event_chain` and `work_receipts`.
-- Build the PostgreSQL-backed task queue (`SELECT ... FOR UPDATE SKIP LOCKED`).
+- **Status:** COMPLETED
+- **Branch:** `part/p02-data-layer`
+- **Execution Clock:**
+  - Start: 2026-11-07 18:55 BDT (UTC+6)
+  - End: 2026-11-07 19:30 BDT (UTC+6)
+- **Delivered Files:**
+  - `packages/core/proofrun_core/enums.py`: Domain enums (`RunState`, `EventKind`, `PolicyPreset`, `Verdict`, `JobStatus`, `ArtifactClass`, etc.)
+  - `packages/core/proofrun_core/models.py`: SQLAlchemy 2.0 mapped models for all 15 tables with timezone-aware UTC timestamps and constraints
+  - `packages/core/proofrun_core/db.py`: Async engine factory, sessionmaker, and URL normalization (`asyncpg`)
+  - `packages/core/proofrun_core/repositories.py`: Typed async repositories for runs, events, attempts, receipts, jobs, ledger, artifacts, and retention
+  - `packages/core/alembic.ini`: Alembic migration configuration
+  - `packages/core/migrations/env.py`: Async migration environment
+  - `packages/core/migrations/script.py.mako`: Migration template
+  - `packages/core/migrations/versions/0001_initial_schema.py`: Initial migration with 15 tables, policy presets/kill switch seeds, and `enforce_append_only()` triggers
+  - `packages/core/proofrun_core/py.typed`: PEP 561 typing marker
+  - `infra/scripts/init-db-roles.sh`: Server-side initialization of `proofrun_migrator`, `proofrun_app`, and `proofrun_test` roles with mode 600 `/etc/proofrun/db.env`
+  - `infra/scripts/run-tests-remote.sh`: Remote test runner wrapper executing migrations and pytest inside the control plane
+  - `tests/integration/test_p02_data_layer.py`: Comprehensive test suite verifying CRUD, hash chaining, triggers, SKIP LOCKED queue, and retention
+- **Commits:**
+  1. `3b61a74`: `feat(p02): domain enums and state definitions`
+  2. `6d5e41b`: `feat(p02): sqlalchemy async orm models`
+  3. `1335ca0`: `feat(p02): initial alembic migration with immutable triggers`
+  4. `ee35228`: `feat(p02): async database repositories`
+  5. `6c77275`: `feat(p02): database layer integration tests green`
+- **Verification Evidence:**
+  1. **Remote Integration Tests:** `tests/integration/test_p02_data_layer.py` executed on control plane (`64.177.12.214`):
+     - `test_create_session_and_run`: PASSED
+     - `test_append_event_chain_success`: PASSED (3 events hash-chained with sequence ordering)
+     - `test_run_events_append_only_trigger`: PASSED (UPDATE/DELETE blocked by `enforce_append_only()` trigger)
+     - `test_job_queue_skip_locked`: PASSED (Two concurrent workers claimed distinct jobs atomically)
+     - `test_ledger_append_only_trigger`: PASSED (UPDATE/DELETE blocked on ledger)
+     - `test_receipts_append_only_trigger`: PASSED (UPDATE/DELETE blocked on receipts)
+     - `test_retention_job_deletes_artifacts_not_receipts`: PASSED (Expired artifacts deleted; receipts and ledger preserved)
+     - `test_migration_upgrade_downgrade`: PASSED (Alembic downgrade base and upgrade head cleanly executed)
+     - Result: **8 passed in 0.58s**
+  2. **Local Regression Suite:** `pytest tests/test_p00_scaffold.py tests/test_p01_infra.py -v`:
+     - **15 passed in 54.26s** (zero regressions across P00 scaffold and P01 two-VM infra checks)
+  3. **Lint & Formatting:** `ruff check .` -> `All checks passed!`, `ruff format --check .` -> `19 files already formatted`
+  4. **Type Checking:** `mypy` on `packages/core/proofrun_core` and `tests/integration/test_p02_data_layer.py` -> `Success: no issues found`
+
+---
+
+## 6. Immediate Next Step
+
+Begin implementation of **Part P03 (Cryptographic Notary & Verifier Core)**:
+- Generate and manage Ed25519 notary keypair on the control plane.
+- Implement RFC 8785 JSON canonicalization algorithm (`packages/notary/canonical.py`).
+- Implement receipt sealing and verification (`packages/notary/signer.py`, `packages/notary/verifier.py`).
+- Implement TypeScript browser verification package (`packages/verifier-js`).
 

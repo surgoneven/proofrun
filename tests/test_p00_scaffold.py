@@ -26,9 +26,9 @@ def test_makefile_has_required_targets() -> None:
 
     for target in required_targets:
         pattern = rf"^{re.escape(target)}:"
-        assert re.search(pattern, content, re.MULTILINE) is not None, (
-            f"Makefile missing required target: {target}"
-        )
+        assert (
+            re.search(pattern, content, re.MULTILINE) is not None
+        ), f"Makefile missing required target: {target}"
 
 
 def test_env_example_matches_contract() -> None:
@@ -56,9 +56,7 @@ def test_env_example_matches_contract() -> None:
     sec8_content = sec8_match.group(1)
 
     # Table rows formatted as: | `VAR_NAME` | type | ...
-    contract_vars = set(
-        re.findall(r"^\|\s*`([A-Z0-9_]+)`\s*\|", sec8_content, re.MULTILINE)
-    )
+    contract_vars = set(re.findall(r"^\|\s*`([A-Z0-9_]+)`\s*\|", sec8_content, re.MULTILINE))
 
     assert len(contract_vars) > 0, "No contract variables found in 01-CONTRACTS.md §8"
 
@@ -85,9 +83,9 @@ def test_workspace_packages_exist() -> None:
     for member in expected_members:
         member_dir = root / member
         assert member_dir.is_dir(), f"Workspace member directory missing: {member}"
-        assert (member_dir / "pyproject.toml").is_file(), (
-            f"Workspace member {member} missing pyproject.toml"
-        )
+        assert (
+            member_dir / "pyproject.toml"
+        ).is_file(), f"Workspace member {member} missing pyproject.toml"
 
 
 def test_gitignore_protects_secrets() -> None:
