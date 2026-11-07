@@ -18,7 +18,7 @@ This file is the single source of truth for implementation status, verification 
 
 | Part | Name | Tier | Status | Verification Evidence / Done Criteria |
 |---|---|---|---|---|
-| **P00** | Repo scaffold & tooling | A | **READY TO BUILD** | `ruff check` & `mypy` clean, Makefile targets present |
+| **P00** | Repo scaffold & tooling | A | **DONE (VERIFIED)** | `ruff check` & `mypy` clean, 4/4 pytest scaffold tests pass |
 | **P01** | Vultr infra bootstrap | A | **READY TO BUILD** | VM-A Docker 27+ & gVisor `runsc` active, Caddy running |
 | **P02** | Data layer (Postgres/Alembic) | A | **READY TO BUILD** | Alembic migration applied, append-only triggers verified |
 | **P03** | Notary core & crypto | A | **READY TO BUILD** | RFC 8785 vectors pass, Ed25519 tamper tests pass |
@@ -51,10 +51,40 @@ This file is the single source of truth for implementation status, verification 
 
 ---
 
-## 4. Immediate Next Step
+## 4. Execution History & Detailed Task Log
 
-Begin implementation of **Part P00 (Repo Scaffold and Tooling)**:
-1. Initialize monorepo directory hierarchy.
-2. Configure uv workspace and individual package pyprojects.
-3. Write standard Makefile entry points.
-4. Verify lint and strict type-checking pass.
+### Part P00 — Repo Scaffold & Tooling
+- **Branch:** `part/p00-repo-scaffold` (merged to `main`)
+- **Status:** Complete & Verified
+- **Start Time:** 2026-11-07T15:45:05+06:00 (T+11h30m)
+- **End Time:** 2026-11-07T15:56:00+06:00 (T+11h41m)
+- **Duration:** 11 minutes
+
+| Task | Description | Status | Commit | Timestamp (BDT) |
+|---|---|---|---|---|
+| Doc Sync | Apply approved patches from 06-DOC-ISSUES & model defaults | Done | `42017f8` | 15:44:44 |
+| Task 1 | Monorepo directory structure & package stubs | Done | `d763bf3` | 15:45:34 |
+| Task 2 | Root uv workspace & pyproject.toml definitions | Done | `8e82124` | 15:48:01 |
+| Task 3 | Makefile with all standard entry points | Done | `e3b8430` | 15:48:37 |
+| Task 4 | .env.example, LICENSE, SECURITY.md, .gitignore | Done | `a9ca30e` | 15:50:37 |
+| Task 5 | ruff.toml & strict mypy.ini configuration | Done | `885a741` | 15:51:30 |
+| Task 6 | Frontend Next.js & verifier-js package configurations | Done | `8fa8765` | 15:52:46 |
+| Task 7 | GitHub Actions CI & scaffold test suite | Done | `382ac2a` | 15:54:50 |
+
+**Verification Evidence:**
+1. `ruff check .` -> `All checks passed!` (0 lint errors)
+2. `mypy packages apps tests` -> `Success: no issues found in 9 source files` (strict mode clean)
+3. `pytest tests/test_p00_scaffold.py -v` -> `4 passed in 0.15s`:
+   - `test_makefile_has_required_targets`: PASSED
+   - `test_env_example_matches_contract`: PASSED
+   - `test_workspace_packages_exist`: PASSED
+   - `test_gitignore_protects_secrets`: PASSED
+
+---
+
+## 5. Immediate Next Step
+
+Begin implementation of **Part P01 (Vultr Infrastructure Bootstrap)**:
+- Deploy control plane stack on `64.177.12.214` (Caddy, Postgres 16, system directories).
+- Prepare sandbox runner provisioning for `proofrun-sandbox` (`45.76.31.120`).
+

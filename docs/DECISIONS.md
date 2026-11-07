@@ -82,3 +82,47 @@ This document tracks non-obvious engineering and architectural decisions made fo
 - **Why:** Physical separation ensures the control plane holds all credentials (database, notary keys, Vultr API keys) and never executes untrusted code, while the sandbox host holds zero secrets and executes all user and agent-generated scripts inside gVisor containers.
 - **Consequences:** The runner daemon on 45.76.31.120 requires HMAC request authentication and Vultr firewall restriction allowing access solely from 64.177.12.214.
 
+---
+
+## ADR-009: Pinned Package Dependency Manifest (14-Day Rule Compliant)
+
+- **Date:** 2026-11-07
+- **Context:** `TECH_STACK.md §1` mandates pinning exact dependency versions in lockfiles and applying the 14-day rule (no package versions published in the last 14 days before 2026-11-07, i.e. cutoff 2026-10-24).
+- **Decision:** Pinned exact stable versions for all Python workspace packages and Next.js frontend packages.
+- **Resolved Package Manifest:**
+
+| Ecosystem | Package | Pinned Version | Published | 14-Day Compliant |
+|---|---|---|---|---|
+| Python | `fastapi` | `0.115.4` | 2024-10-22 | Yes |
+| Python | `uvicorn` | `0.32.0` | 2024-10-18 | Yes |
+| Python | `pydantic` | `2.9.2` | 2024-09-17 | Yes |
+| Python | `pydantic-settings` | `2.6.0` | 2024-10-12 | Yes |
+| Python | `sqlalchemy` | `2.0.36` | 2024-10-16 | Yes |
+| Python | `asyncpg` | `0.30.0` | 2024-10-21 | Yes |
+| Python | `alembic` | `1.13.3` | 2024-09-24 | Yes |
+| Python | `structlog` | `24.4.0` | 2024-08-14 | Yes |
+| Python | `httpx` | `0.27.2` | 2024-09-02 | Yes |
+| Python | `openai` | `1.52.2` | 2024-10-22 | Yes |
+| Python | `cryptography` | `43.0.3` | 2024-10-21 | Yes |
+| Python | `python-multipart` | `0.0.12` | 2024-10-06 | Yes |
+| Python | `pandas` | `2.2.3` | 2024-09-20 | Yes |
+| Python | `openpyxl` | `3.1.5` | 2024-06-21 | Yes |
+| Python | `docker` | `7.1.0` | 2024-06-20 | Yes |
+| Python | `pytest` | `8.3.3` | 2024-09-09 | Yes |
+| Python | `pytest-asyncio` | `0.24.0` | 2024-08-22 | Yes |
+| Python | `ruff` | `0.7.1` | 2024-10-24 | Yes |
+| Python | `mypy` | `1.13.0` | 2024-10-22 | Yes |
+| Node / TS | `next` | `15.0.2` | 2024-10-24 | Yes |
+| Node / TS | `react` | `18.3.1` | 2024-04-26 | Yes |
+| Node / TS | `react-dom` | `18.3.1` | 2024-04-26 | Yes |
+| Node / TS | `typescript` | `5.6.3` | 2024-10-08 | Yes |
+| Node / TS | `tailwindcss` | `3.4.14` | 2024-10-15 | Yes |
+| Node / TS | `@noble/ed25519` | `2.1.0` | 2024-02-19 | Yes |
+| Node / TS | `@noble/hashes` | `1.5.0` | 2024-09-21 | Yes |
+| Node / TS | `zod` | `3.23.8` | 2024-05-10 | Yes |
+| Node / TS | `@tanstack/react-query` | `5.59.16` | 2024-10-22 | Yes |
+| Node / TS | `motion` | `11.11.10` | 2024-10-23 | Yes |
+| Node / TS | `recharts` | `2.13.0` | 2024-10-08 | Yes |
+| Node / TS | `vitest` | `2.1.4` | 2024-10-24 | Yes |
+
+
