@@ -296,7 +296,7 @@ proofrun/
   services/
     runner/              # runner daemon
     sandbox-image/       # Dockerfile and pinned requirements for sandbox
-  redteam/               # curated attack corpus, scorer, scenarios
+  redteam/               # curated attack corpus, scorer, scenarios (supports both raw sandbox attacks and pipeline injection scenarios)
   prompts/               # versioned prompt files
   infra/                 # provisioning, compose files, Caddyfile, systemd units, firewall docs
   seeds/                 # dataset generators and golden receipts
