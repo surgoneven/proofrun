@@ -1,125 +1,31 @@
-# P14 — Two-VM Topology and Network Isolation (Tier B)
+# P14 — Two-VM Topology (Folded into P01 & P04)
 
-**Goal:** Provision VM-B (sandbox host in same Vultr region & VPC), deploy the runner daemon as a systemd service, configure mutual HMAC-SHA256 request signing between VM-A and VM-B over the private interface, and tighten Vultr firewall rules.
-
-**Why it matters for judging:** Delivers Differentiator 3 (Separate Trust Zones). The control plane (holding database, LLM keys, and notary keys) and the sandbox host (executing untrusted code) reside on completely different physical virtual machines.
-
-**Dependencies:** P01 (infra scripts), P04 (runner service).
+> **Status:** FOLDED into P01 (Infra Bootstrap) and P04 (Sandbox Runner) per operator approval on Day 1. Receipts record `tier: 2`.
 
 ---
 
-## Files to Create
+## 1. Overview and Architecture Decision
 
-| Path | Purpose |
-|---|---|
-| `infra/provision-vm-b.sh` | Automated setup script for VM-B (Docker, gVisor, runner systemd unit) |
-| `packages/runner_client/runner_client/hmac_auth.py` | HMAC-SHA256 request signing with timestamp and nonce |
-| `services/runner/runner/auth.py` | FastAPI HMAC verification middleware for private network requests |
-| `infra/firewall-vm-b.md` | Vultr firewall rules documentation for VM-B |
-| `tests/integration/test_p14_two_vm.py` | Cross-VM communication and replay test suite |
+The two-server topology (Differentiator 3: Separate Trust Zones) was brought forward from Tier B into Tier A Day 1:
 
----
-
-## Ordered Atomic Tasks
-
-1. Write `infra/provision-vm-b.sh` installing Docker, gVisor, systemd runner service, and generating runner executor Ed25519 keypair.
-   **Commit:** `feat(p14): vm-b sandbox host provisioning script`
-
-2. Implement `hmac_auth.py` in `runner_client` and `auth.py` in `runner` enforcing mutual authentication.
-   **Commit:** `feat(p14): mutual hmac-sha256 request authentication`
-
-3. Bind runner daemon strictly to VM-B's private VPC IP address (e.g. `10.x.x.x`).
-   **Commit:** `feat(p14): runner private interface binding`
-
-4. Update `RUNNER_URL` and `RUNNER_HMAC_SECRET` on VM-A to point to VM-B over the VPC.
-   **Commit:** `feat(p14): control plane cross-vm runner configuration`
-
-5. Run `make attack-suite` across the VPC to confirm remote containment.
-   **Commit:** `feat(p14): cross-vm remote attack suite verification green`
+- **Control Plane (`64.177.12.214`):** Runs Docker Compose for trusted services only (`caddy`, `web`, `api`, `worker`, `postgres`). Holds the PostgreSQL database, notary Ed25519 signing key, and Vultr Inference API key. Runs under the unprivileged `proofrun` user. Never executes untrusted code, never runs sandbox containers, does not install gVisor.
+- **Sandbox Host (`proofrun-sandbox` at `45.76.31.120`):** Runs Docker Engine + gVisor (`runsc`) + the runner daemon (`services/runner`) under the unprivileged `runner` user. Holds ZERO secrets: no LLM key, no notary key, no database access.
+- **Network & Firewall:** No VPC. The runner listens on port 8080 allowed ONLY from `64.177.12.214/32` via Vultr firewall group and host `ufw`. Requests are mutually authenticated using HMAC-SHA256 with timestamp and nonce.
+- **Public Domain:** `https://64-177-12-214.sslip.io` with automated HTTPS via Caddy on ports 80 and 443.
+- **Work Receipts:** Record `tier: 2` from the very first run.
 
 ---
 
-## HMAC Authentication Wire Contract (`hmac_auth.py`)
+## 2. Work Allocation
 
-Every request from VM-A to VM-B carries:
-- `X-ProofRun-Timestamp`: Current UTC UNIX timestamp (integer). Rejected if skew > 30s.
-- `X-ProofRun-Nonce`: 16-byte random hex string.
-- `X-ProofRun-Signature`: Hex-encoded `HMAC-SHA256(secret, method + path + timestamp + nonce + body)`.
+### Folded into P01 (Infrastructure Bootstrap):
+1. `infra/provision-control-plane.sh`: Docker CE, Compose plugin, `proofrun` user, layout, Caddy HTTPS, Postgres 16 container, `ufw` (22, 80, 443).
+2. `infra/provision-sandbox-host.sh`: Docker CE, gVisor (`runsc`), `runner` user, `ufw` (22, port 8080 restricted to `64.177.12.214/32`), hello-world container in `runsc`.
+3. `infra/firewall-rules.md`: Firewall rules for both control plane and sandbox host.
+4. SSH key hardening on both machines.
 
----
-
-## Tests to Write First (`tests/integration/test_p14_two_vm.py`)
-
-- `test_runner_rejects_unsigned_request()`: Asserts request without HMAC headers returns 401 Unauthorized.
-- `test_runner_rejects_expired_timestamp()`: Asserts request with timestamp older than 30s returns 401.
-- `test_remote_execution_over_vpc()`: Sends execution job across private IP; asserts execution result and signed attestation returned.
-- `test_runner_public_interface_unreachable()`: Verifies that runner port cannot be reached on VM-B's public IP.
-
----
-
-## Acceptance Criteria
-
-```bash
-# Executed on VM-A targeting VM-B private address:
-pytest tests/integration/test_p14_two_vm.py -v
-# Output: 4 passed in 3.10s
-```
-
----
-
-## Human Actions Needed
-
-```
-=== HUMAN ACTION REQUIRED ===
-Goal: Deploy VM-B (Sandbox Host) on Vultr
-Where: Vultr Customer Portal -> Deploy -> Cloud Compute
-Steps:
-  1. Plan: Dedicated CPU (or High Performance) 2 vCPU / 8 GB RAM in Seattle (same region as VM-A).
-  2. Operating System: Ubuntu 24.04 LTS x64.
-  3. Additional Features: Enable VPC (private network).
-  4. Label: proofrun-sandbox-host.
-  5. Link Firewall Group allowing inbound TCP port 8080 ONLY from VM-A private IP.
-  6. Copy VM-B IP addresses and provide them to me.
-Expected result: VM-B active with public and private IP assigned.
-If it looks different: Ensure VPC is attached.
-=============================
-```
-
----
-
-## Negative Constraints
-
-- **NEVER** place the notary private key or Vultr Inference API key on VM-B.
-- **NEVER** expose the runner port (8080) on VM-B's public interface `0.0.0.0`.
-- **NEVER** disable HMAC verification between VM-A and VM-B.
-
----
-
-## Common Mistakes
-
-- VM-A and VM-B provisioned in different Vultr regions (breaking VPC attachment).
-- System clock drift between VMs causing HMAC timestamp rejections (NTP required).
-
----
-
-## Commit List
-
-1. `feat(p14): vm-b sandbox host provisioning script`
-2. `feat(p14): mutual hmac-sha256 request authentication`
-3. `feat(p14): runner private interface binding`
-4. `feat(p14): control plane cross-vm runner configuration`
-5. `feat(p14): cross-vm remote attack suite verification green`
-
----
-
-## Done Report
-
-```
-Part: P14
-Completed: YYYY-MM-DDTHH:MM BDT
-Topology: Two-VM Trust Zone Separation active
-VPC: VM-A (control) -> VM-B (sandbox) over private network
-HMAC Auth: verified with anti-replay timestamp & nonce
-Isolation: VM-B holds zero secrets; runner bound to private IP
-Next part: P16
-```
+### Folded into P04 (Sandbox Runner Service):
+1. `services/runner/runner/auth.py`: FastAPI HMAC-SHA256 request verification middleware.
+2. `packages/runner_client/runner_client/hmac_auth.py`: HMAC-SHA256 request signing client.
+3. Systemd unit `proofrun-runner.service` deployed to `45.76.31.120`.
+4. `make attack-suite` and remote containment tests executed directly on `45.76.31.120`.
