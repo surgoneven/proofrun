@@ -76,7 +76,7 @@ Strict dependency manifest. Anything not listed needs a `DECISIONS.md` entry bef
 | Testing | **Vitest**, **Testing Library**, **Playwright** (E2E and screenshot capture for submission assets) | |
 | Lint/format | **ESLint**, **Prettier**, `tsc --noEmit` | |
 | Package manager | **pnpm** or npm with lockfile (pick one in DECISIONS) | |
-| Runtime | **Node.js LTS** | Next.js standalone output in a container |
+| Runtime | **Node.js LTS** | Next.js with `output: "standalone"` in `next.config.ts` for lean Docker images |
 
 ## 6. Edge, deployment, CI
 
